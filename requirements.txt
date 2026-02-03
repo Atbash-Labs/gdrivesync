@@ -1,0 +1,4 @@
+# AWS SDK - included in Lambda runtime, but listed for local development
+boto3>=1.26.0
+
+# No other dependencies needed - using stdlib urllib for HTTP requests

@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Google Drive Sync - Syncs public Google Docs to S3
+
+Parameters:
+  BucketName:
+    Type: String
+    Default: gdrivesync-bucket
+    Description: Name of the S3 bucket to sync documents to
+
+Resources:
+  # S3 Bucket for storing synced documents
+  SyncBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+
+  # Lambda function
+  GDriveSyncFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: gdrivesync-function
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Timeout: 60
+      MemorySize: 256
+      Environment:
+        Variables:
+          S3_BUCKET_NAME: !Ref BucketName
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref BucketName
+      Events:
+        # Scheduled trigger - runs daily at 6 AM UTC
+        DailySync:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 6 * * ? *)
+            Description: Daily sync of Google Docs to S3
+            Enabled: true
+
+Outputs:
+  FunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt GDriveSyncFunction.Arn
+  
+  BucketName:
+    Description: S3 bucket name
+    Value: !Ref SyncBucket
+  
+  BucketArn:
+    Description: S3 bucket ARN
+    Value: !GetAtt SyncBucket.Arn
